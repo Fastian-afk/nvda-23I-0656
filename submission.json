@@ -5,6 +5,6 @@
   "local_entrypoint": "http://localhost:8000/",
   "container_port": 8000,
   "deployment_status": "not_verified",
-  "slack_delivery_status": "not_configured",
-  "notes": "No public deployment URL or live Slack delivery is claimed."
+  "slack_delivery_status": "DELIVERED",
+  "notes": "Slack delivery is recorded in evidence/slack_delivery.json; no public deployment URL is verified."
 }
