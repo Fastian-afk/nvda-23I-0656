@@ -3,7 +3,7 @@
 # End-to-End MLOps Pipeline & Observability System
 
 **Course Project Lab Evaluation • National University of Computer & Emerging Sciences (FAST-NUCES)**  
-**Student:** Imaad Fazal &nbsp;|&nbsp; **Roll No:** `23I-0656` &nbsp;|&nbsp; **Section:** `B`
+**Student:** Imaad Fazal &nbsp;|&nbsp; **Roll No:** `23I-0656` &nbsp;|&nbsp; **Section:** `A`
 
 [![CI/CD Pipeline](https://github.com/Fastian-afk/MLOPs-Project---23I-0656-B/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Fastian-afk/MLOPs-Project---23I-0656-B/actions)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
