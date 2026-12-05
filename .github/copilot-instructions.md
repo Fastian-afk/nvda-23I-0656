@@ -1,14 +1,7 @@
-# MLOps Lab Engineering Rules
-
-- **Execution Speed:** Keep datasets lightweight and model training under 15 seconds so `dvc repro` and CI/CD pipelines complete rapidly.
-- **Standard Ports (Single Source of Truth):**
-  - FastAPI Inference Service: `8000` (must expose `/health` and Prometheus `/metrics` via `prometheus-fastapi-instrumentator`)
-  - MLflow Tracking Server: `5000`
-  - Prometheus: `9090`
-  - Alertmanager: `9093`
-  - Grafana: `3000`
-- **DVC & MLflow:** Default to a local DVC remote (`/tmp/dvc-storage`) and local `mlruns` unless the lab specification explicitly mandates remote cloud storage.
-- **Monitoring & Alerting:** Configure Prometheus `scrape_interval: 5s` and `evaluation_interval: 5s` so alerts fire quickly during live grading.
-- **Containers & Kubernetes:** Use `python:3.11-slim` for Dockerfiles, pin dependencies in `requirements.txt`, and use `imagePullPolicy: IfNotPresent` in Kubernetes manifests when using local images.
-- **Security:** Read all secrets (such as `SLACK_WEBHOOK_URL`) from environment variables; never hardcode credentials.
-- **Kind Cluster Image Loading:** Active cluster is `kind-mlops-project`. Always run `kind load docker-image <image>:<tag> --name mlops-project` after `docker build` before applying Kubernetes manifests.
+# NVDA Market Intelligence MLOps Rules (Roll No: 23I-0656)
+- **Identity & Paths:** ROLL_NO="23I-0656", SYMBOL="NVDA", DATASET_PATH="data/nvda.csv" (mounted at /data/nvda.csv), EVIDENCE_PATH="evidence" (mounted at /evidence).
+- **Mandatory Endpoints (Port 8000):** GET /health, GET /ready, GET /prediction/latest, GET /metrics, GET /agent/status.
+- **Mandatory Prometheus Metrics:** nvda_predictions_total, nvda_data_validation_failures_total, nvda_drift_detected, nvda_model_retrains_total, nvda_prediction_latency_seconds, nvda_submission_failures_total.
+- **Mandatory Files:** compose.yaml, .env.example, Dockerfile, dvc.yaml, PLAN.md, DECISIONS.md, challenge.md, prompts.jsonl, submission.json, Makefile, src/, tests/, monitoring/, evidence/.
+- **Deployment & K8s:** Primary stack uses Docker Compose (compose.yaml). Optional bonus K8s manifests go in k8s/ using cluster kind-mlops-project (kind load docker-image <img:tag> --name mlops-project).
+- **Security & Leakage:** Never use future rows/labels; never commit secrets or .env; keep training fast (<15s on CPU).

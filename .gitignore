@@ -20,3 +20,4 @@ mlartifacts/
 # OS & Editor
 .DS_Store
 Thumbs.db
+all_stocks_5yr.csv
