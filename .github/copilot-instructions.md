@@ -11,3 +11,4 @@
 - **Monitoring & Alerting:** Configure Prometheus `scrape_interval: 5s` and `evaluation_interval: 5s` so alerts fire quickly during live grading.
 - **Containers & Kubernetes:** Use `python:3.11-slim` for Dockerfiles, pin dependencies in `requirements.txt`, and use `imagePullPolicy: IfNotPresent` in Kubernetes manifests when using local images.
 - **Security:** Read all secrets (such as `SLACK_WEBHOOK_URL`) from environment variables; never hardcode credentials.
+- **Kind Cluster Image Loading:** Active cluster is `kind-mlops-project`. Always run `kind load docker-image <image>:<tag> --name mlops-project` after `docker build` before applying Kubernetes manifests.
