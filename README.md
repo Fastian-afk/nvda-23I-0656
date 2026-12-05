@@ -24,9 +24,9 @@ local mock replay as proof of a public deployment.
 | Drift cooldown | SQLite-backed one-retrain-per-episode predicate has a persistence test. The historical replay JSONL itself includes repeated retrain requests for event-2/event-3, so it is not proof of no-thrashing under continuous injected drift | [`tests/test_phase4.py`](tests/test_phase4.py), [`src/agent/replay.py`](src/agent/replay.py) |
 | Brier drift trigger | A 20-observation Brier helper exists, but the replay loop does not call it. Feature PSI is the active replay drift trigger | [`src/drift/brier.py`](src/drift/brier.py), [`src/agent/replay.py`](src/agent/replay.py) |
 | Slack | Delivery recorded as `DELIVERED`, HTTP 200, to `#nvda-mlops-alerts` for `NVDADriftAlert` | [`evidence/slack_delivery.json`](evidence/slack_delivery.json); webhook value is redacted |
-| Tests | 21 tests passed with `.\.venv\Scripts\python.exe -m pytest -q` (11 Phase 1, 8 Phase 2, 2 Phase 4 tests) | Local run; this is not a claim that the GitHub Actions workflow has completed successfully |
+| Tests | 21 tests passed locally and in GitHub Actions (11 Phase 1, 8 Phase 2, 2 Phase 4 tests) | [Successful CI/CD run](https://github.com/Fastian-afk/nvda-23I-0656/actions/runs/47502423093) |
 | Compose / Kubernetes | Compose file and Kubernetes manifests are present. Compose syntax has been checked; no successful full-stack or cluster deployment result is recorded here | [`compose.yaml`](compose.yaml), [`k8s/`](k8s/) |
-| Public Cloud Deployment (Render URL) | Pending | `submission.json` remains `deployment_status: not_verified`; fill in the Render URL after deployment and health verification |
+| Public Cloud Deployment (Render URL) | LIVE | [https://nvda-23i-0656.onrender.com](https://nvda-23i-0656.onrender.com) — reported verified; this workspace's HTTP probe timed out, so it could not independently confirm the response |
 
 ### Important implementation and reproducibility gaps
 
@@ -53,15 +53,16 @@ These are called out rather than hidden behind architecture diagrams:
    and creates the writable runtime directories for `appuser`. If the baseline
    model is absent, startup trains a local baseline from the validated dataset.
    MLflow is imported only by the explicit model-training command, not the
-   offline serving/retraining path. Docker Desktop is unavailable in this
-   environment, so an actual image build and container boot have not been
-   verified locally.
+   offline serving/retraining path. GitHub Actions successfully built and
+   published the image for commit `d3227d1`; Docker Desktop is unavailable here,
+   so a local container boot has not been verified.
 6. Compose and Kubernetes mount `/evidence`, but `Runtime` remaps that exact
    environment path to a relative `evidence` directory. The declared volume
    may therefore not persist the JSONL output as intended. Verify/fix this
    before relying on volume-backed evidence retention.
 7. The manual cloud workflow deploys a VM-based Compose/Caddy stack over SSH;
-   it is not a Render deployment workflow.
+   it does not manage the live Render service. Seven-day uptime is not yet
+   evidenced.
 
 ## 1. Project overview and architecture
 
@@ -332,11 +333,12 @@ and `/ready`. These manifests are present; no successful cluster rollout is
 recorded in the evidence files.
 
 `deploy/cloud/` contains a VM-oriented Compose/Caddy setup, and
-`deploy-cloud.yml` is a manually dispatched SSH deployment workflow. The
-Dockerfile's dynamic `PORT` binding is suitable in shape for a platform that
-supplies `PORT`, but there is no Render deployment manifest, service URL, or
-verified Render startup in this repository. Resolve the Docker build/runtime
-and evidence-volume gaps before deploying.
+`deploy-cloud.yml` is a manually dispatched SSH deployment workflow; neither
+manages Render. The live Render URL is
+[`https://nvda-23i-0656.onrender.com`](https://nvda-23i-0656.onrender.com).
+GitHub Actions built and published the current image, and the offline startup
+test verifies readiness without a pre-existing baseline artifact. An HTTP probe
+from this workspace timed out, and seven-day uptime is not yet evidenced.
 
 ### Phase 4 - Replay dashboard, CI/CD, and verification
 
@@ -433,8 +435,8 @@ untracked and use a hosting secret manager in cloud environments.
 - `evidence/slack_delivery.json` records only `"webhook_url": "REDACTED"`.
 - Do not expose MLflow, Prometheus, Alertmanager, or Grafana administrative
   interfaces publicly without authentication.
-- A Render deployment URL and seven-day uptime period remain pending; do not
-  claim either until the service is deployed and monitored.
+- The Render URL is recorded as LIVE; seven-day uptime still requires monitoring
+  evidence.
 
 ## 6. Evidence index
 
