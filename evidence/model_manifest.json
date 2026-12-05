@@ -1,0 +1,59 @@
+{
+  "roll_no": "23I-0656",
+  "symbol": "NVDA",
+  "model_version": "nvda-v1",
+  "model_family": "StandardScaler+LogisticRegression+sigmoid calibration",
+  "model_artifact": "models/artifacts/nvda-v1.joblib",
+  "model_sha256": "6a4cb055f15fbe8a3c38b85794da875dfed064207ad58d0d6506399e101a64ec",
+  "dataset_sha256": "6d80d60da89c5d042727e55f9c286f7eb7ecac67076076d84a96fb9bd51b849f",
+  "dvc_revision": "v2",
+  "mlflow_run_id": "7cb094df70e548a6b6b22f926aee0486",
+  "training_cutoff": "2016-11-09",
+  "training_sample_count": 742,
+  "calibration_sample_count": 185,
+  "evaluation_metrics": {
+    "calibrated": {
+      "brier_score": 0.2544783454014337,
+      "accuracy": 0.5319148936170213,
+      "balanced_accuracy": 0.507490419231216,
+      "roc_auc": 0.4714899547090931,
+      "log_loss": 0.7022363832565813,
+      "sample_count": 188
+    },
+    "uncalibrated_baseline": {
+      "brier_score": 0.2530757954784317,
+      "accuracy": 0.5691489361702128,
+      "balanced_accuracy": 0.5465683428173267,
+      "roc_auc": 0.528510045290907,
+      "log_loss": 0.7010866417311626,
+      "sample_count": 188
+    }
+  },
+  "feature_names": [
+    "return_1",
+    "return_2",
+    "return_3",
+    "return_5",
+    "return_10",
+    "volatility_5",
+    "volatility_10",
+    "volatility_20",
+    "rsi_14",
+    "atr_14_ratio",
+    "volume_ratio_20",
+    "ma_ratio_5",
+    "ma_ratio_10",
+    "ma_ratio_20",
+    "high_low_ratio",
+    "open_close_return",
+    "volume_pct_change"
+  ],
+  "calibration": {
+    "method": "sigmoid",
+    "chronological": true,
+    "start": "2016-02-19",
+    "end": "2016-11-09"
+  },
+  "creation_timestamp_utc": "2026-12-05T06:59:16.399655+00:00",
+  "promotion_status": "promoted"
+}

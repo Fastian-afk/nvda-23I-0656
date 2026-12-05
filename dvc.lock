@@ -1,0 +1,97 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m src.data.ingestion
+    deps:
+    - path: all_stocks_5yr.csv
+      hash: md5
+      md5: 6d2f3f2529cf6d8b443c8f4beee5638b
+      size: 29580549
+    - path: src/data/ingestion.py
+      hash: md5
+      md5: 7cc469fd5f8b20940007e46fead30b6a
+      size: 1605
+    - path: src/data/validation.py
+      hash: md5
+      md5: e02f521bfc3825ea2636283ff41d8d8f
+      size: 3584
+    outs:
+    - path: data/nvda.csv
+      hash: md5
+      md5: 17eca3c1eff911c0870caa6cc8b5cf2d
+      size: 56675
+  validate:
+    cmd: python -m src.data.validation
+    deps:
+    - path: data/nvda.csv
+      hash: md5
+      md5: 17eca3c1eff911c0870caa6cc8b5cf2d
+      size: 56675
+    - path: src/data/validation.py
+      hash: md5
+      md5: e02f521bfc3825ea2636283ff41d8d8f
+      size: 3584
+  snapshots:
+    cmd: python -m src.data.snapshots
+    deps:
+    - path: data/nvda.csv
+      hash: md5
+      md5: 17eca3c1eff911c0870caa6cc8b5cf2d
+      size: 56675
+    - path: src/data/snapshots.py
+      hash: md5
+      md5: b60fdffa77430ea133e97e042c5176a6
+      size: 1670
+    outs:
+    - path: data/snapshots/nvda-v1.csv
+      hash: md5
+      md5: c351781c5cfb670fd592eec46e9e071b
+      size: 33341
+    - path: data/snapshots/nvda-v2.csv
+      hash: md5
+      md5: 17eca3c1eff911c0870caa6cc8b5cf2d
+      size: 56675
+  features:
+    cmd: python -m src.features.engineering
+    deps:
+    - path: data/nvda.csv
+      hash: md5
+      md5: 17eca3c1eff911c0870caa6cc8b5cf2d
+      size: 56675
+    - path: src/features/engineering.py
+      hash: md5
+      md5: 209e9ce95899dca8570acbafa661efef
+      size: 2873
+    outs:
+    - path: data/processed/nvda_features.csv
+      hash: md5
+      md5: 3364e8312a60b6fd6d26a5274e225561
+      size: 490989
+  train:
+    cmd: python -m src.models.train
+    deps:
+    - path: data/nvda.csv
+      hash: md5
+      md5: 17eca3c1eff911c0870caa6cc8b5cf2d
+      size: 56675
+    - path: src/features/engineering.py
+      hash: md5
+      md5: 209e9ce95899dca8570acbafa661efef
+      size: 2873
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: a594a61729f708d5b04c2ed70fbf1b65
+      size: 1206
+    - path: src/models/train.py
+      hash: md5
+      md5: 2ca7d194cdf0802289a932bbf08035d0
+      size: 5989
+    outs:
+    - path: evidence/model_manifest.json
+      hash: md5
+      md5: 1fb3eac2d418822ec7236cff36e8ad39
+      size: 1745
+    - path: models/artifacts/nvda-v1.joblib
+      hash: md5
+      md5: 607dfafb16391724720c1c43616256d2
+      size: 3900

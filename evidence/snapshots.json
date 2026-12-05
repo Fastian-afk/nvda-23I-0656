@@ -1,0 +1,16 @@
+{
+  "v1": {
+    "path": "data\\snapshots\\nvda-v1.csv",
+    "row_count": 755,
+    "start_date": "2013-02-08",
+    "end_date": "2016-02-08",
+    "sha256": "580df57713440fceafb48dac43d6b6429cad0eccf9a52daf6fbab73477052ce7"
+  },
+  "v2": {
+    "path": "data\\snapshots\\nvda-v2.csv",
+    "row_count": 1259,
+    "start_date": "2013-02-08",
+    "end_date": "2018-02-07",
+    "sha256": "6d80d60da89c5d042727e55f9c286f7eb7ecac67076076d84a96fb9bd51b849f"
+  }
+}
