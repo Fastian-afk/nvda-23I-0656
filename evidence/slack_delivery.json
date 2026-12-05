@@ -1,8 +1,9 @@
-{
-  "timestamp_utc": "2026-12-05T12:33:32Z",
-  "channel": "Slack",
-  "status": "NOT_CONFIGURED",
-  "delivered": false,
-  "webhook_redacted": true,
-  "details": "SLACK_WEBHOOK_URL was absent from the local .env file; no webhook was invoked and no successful delivery is claimed."
+﻿{
+    "webhook_url":  "REDACTED",
+    "roll_no":  "23I-0656",
+    "channel":  "#nvda-mlops-alerts",
+    "alertname":  "NVDADriftAlert",
+    "delivered_at_utc":  "2026-12-05T08:43:34Z",
+    "status":  "DELIVERED",
+    "http_status":  200
 }
