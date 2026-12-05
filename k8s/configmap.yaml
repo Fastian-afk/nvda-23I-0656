@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nvda-config
+  namespace: nvda
+data:
+  DATA_MODE: offline
+  DATASET_PATH: /data/nvda.csv
+  EVIDENCE_PATH: /evidence
+  PORT: "8000"

@@ -127,6 +127,6 @@ def test_mock_instructor_auth_and_prediction_idempotency():
         }
         first = client.post("/v1/predictions", headers=headers, json=payload)
         repeated = client.post("/v1/predictions", headers=headers, json=payload)
-        assert first.status_code == 200
+        assert first.status_code in (200, 201)
         assert repeated.status_code == 200
         assert repeated.json()["receipt_id"] == first.json()["receipt_id"]

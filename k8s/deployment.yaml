@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nvda-app
+  namespace: nvda
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: nvda-app
+  template:
+    metadata:
+      labels:
+        app: nvda-app
+    spec:
+      containers:
+        - name: nvda-app
+          image: ghcr.io/fastian-afk/nvda-23i-0656:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: nvda-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - name: evidence
+              mountPath: /evidence
+            - name: model-artifacts
+              mountPath: /app/models
+      volumes:
+        - name: evidence
+          persistentVolumeClaim:
+            claimName: nvda-evidence
+        - name: model-artifacts
+          persistentVolumeClaim:
+            claimName: nvda-models
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nvda-evidence
+  namespace: nvda
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nvda-models
+  namespace: nvda
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

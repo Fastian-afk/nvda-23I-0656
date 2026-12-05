@@ -1,0 +1,19 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {"type": "timeseries", "title": "Accepted Predictions", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}, "targets": [{"expr": "sum(nvda_predictions_total{status=\"PREDICTED\"})"}]},
+    {"type": "timeseries", "title": "Abstentions", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}, "targets": [{"expr": "sum(nvda_predictions_total{status=\"ABSTAINED\"})"}]},
+    {"type": "timeseries", "title": "Data Validation Failures", "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8}, "targets": [{"expr": "nvda_data_validation_failures_total"}]},
+    {"type": "gauge", "title": "Feature Drift", "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8}, "targets": [{"expr": "nvda_drift_detected"}]},
+    {"type": "timeseries", "title": "Retraining Outcomes", "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8}, "targets": [{"expr": "sum by (outcome) (nvda_model_retrains_total)"}]},
+    {"type": "timeseries", "title": "Prediction Latency", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16}, "targets": [{"expr": "rate(nvda_prediction_latency_seconds_sum[5m]) / rate(nvda_prediction_latency_seconds_count[5m])"}]},
+    {"type": "timeseries", "title": "Submission Failures", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16}, "targets": [{"expr": "nvda_submission_failures_total"}]}
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "time": {"from": "now-1h", "to": "now"},
+  "title": "NVDA Market Intelligence",
+  "uid": "nvda-overview",
+  "version": 1
+}

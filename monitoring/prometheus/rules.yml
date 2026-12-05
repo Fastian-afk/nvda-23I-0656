@@ -1,0 +1,47 @@
+groups:
+  - name: nvda-operational
+    rules:
+      - alert: NVDADataValidationFailures
+        expr: increase(nvda_data_validation_failures_total[5m]) > 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "NVDA snapshot validation failed"
+          description: "One or more authoritative snapshots failed validation."
+
+      - alert: NVDASustainedDrift
+        expr: nvda_drift_detected == 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NVDA actionable drift detected"
+          description: "Feature drift remains actionable for two minutes."
+
+      - alert: NVDARepeatedSubmissionFailures
+        expr: increase(nvda_submission_failures_total[5m]) >= 3
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "NVDA prediction submission failures"
+          description: "At least three submission failures occurred in five minutes."
+
+      - alert: NVDAApplicationUnavailable
+        expr: up{job="nvda-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NVDA application unavailable"
+          description: "Prometheus cannot scrape the NVDA application."
+
+      - alert: NVDAModelRetrainingFailure
+        expr: increase(nvda_model_retrains_total{outcome="failed"}[15m]) > 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "NVDA model retraining failed"
+          description: "A candidate retraining attempt failed and the incumbent is preserved."

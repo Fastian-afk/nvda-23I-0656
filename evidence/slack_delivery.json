@@ -1,0 +1,8 @@
+{
+  "timestamp_utc": "2026-12-05T12:33:32Z",
+  "channel": "Slack",
+  "status": "NOT_CONFIGURED",
+  "delivered": false,
+  "webhook_redacted": true,
+  "details": "SLACK_WEBHOOK_URL was absent from the local .env file; no webhook was invoked and no successful delivery is claimed."
+}

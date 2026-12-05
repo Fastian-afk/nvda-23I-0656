@@ -1,0 +1,36 @@
+name: Deploy Cloud
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Immutable image tag
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required secrets
+        run: |
+          test -n "${{ secrets.CLOUD_SSH_HOST }}"
+          test -n "${{ secrets.CLOUD_SSH_USER }}"
+          test -n "${{ secrets.CLOUD_SSH_KEY }}"
+      - name: Deploy over SSH
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.CLOUD_SSH_HOST }}
+          username: ${{ secrets.CLOUD_SSH_USER }}
+          key: ${{ secrets.CLOUD_SSH_KEY }}
+          source: "deploy/cloud/compose.yaml,deploy/cloud/Caddyfile"
+          target: "~/nvda-mlops"
+      - name: Pull and restart
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.CLOUD_SSH_HOST }}
+          username: ${{ secrets.CLOUD_SSH_USER }}
+          key: ${{ secrets.CLOUD_SSH_KEY }}
+          script: |
+            cd ~/nvda-mlops
+            export NVDA_IMAGE=ghcr.io/fastian-afk/nvda-23i-0656:${{ inputs.image_tag }}
+            docker compose -f compose.yaml up -d --remove-orphans

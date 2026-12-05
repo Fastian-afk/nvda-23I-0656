@@ -102,7 +102,7 @@ async def predictions(request: Request, authorization: str | None = Header(defau
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
     }
     prediction_store[key] = {"payload": payload, "receipt": receipt}
-    return JSONResponse(status_code=200, content=receipt)
+    return JSONResponse(status_code=201, content=receipt)
 
 
 @app.post("/v1/agent-events")

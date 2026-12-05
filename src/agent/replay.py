@@ -286,6 +286,17 @@ class ReplayAgent:
                     "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                     "error": None,
                 })
+                self.jsonl_writer.append("predictions.jsonl", {
+                    "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                    "roll_no": "23I-0656",
+                    "session_id": session_id,
+                    "event_id": event_id,
+                    "attempt_no": attempt_no,
+                    "payload": payload_to_send,
+                    "http_status": response.status_code,
+                    "receipt": receipt,
+                    "error": None,
+                })
             else:
                 error = f"HTTP {response.status_code}"
                 self.database.record_attempt(session_id, "23I-0656", event_id,

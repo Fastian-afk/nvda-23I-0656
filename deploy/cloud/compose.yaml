@@ -1,0 +1,43 @@
+services:
+  nvda-app:
+    image: ${NVDA_IMAGE:-ghcr.io/fastian-afk/nvda-23i-0656:latest}
+    environment:
+      DATA_MODE: ${DATA_MODE:-offline}
+      DATASET_PATH: /data/nvda.csv
+      EVIDENCE_PATH: /evidence
+      MARKET_API_URL: ${MARKET_API_URL:-}
+      MARKET_API_TOKEN: ${MARKET_API_TOKEN:-}
+      PORT: 8000
+    volumes:
+      - app_evidence:/evidence
+      - app_state:/app/state
+      - app_models:/app/models
+    expose:
+      - "8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  caddy:
+    image: caddy:2.9-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nvda-app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  app_evidence:
+  app_state:
+  app_models:
+  caddy_data:
+  caddy_config:
