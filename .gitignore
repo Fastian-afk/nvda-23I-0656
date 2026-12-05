@@ -1,0 +1,22 @@
+# Python & Environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+*.pem
+*.key
+
+# MLOps Artifacts & Local Caches
+mlruns/
+mlartifacts/
+.dvc/cache/
+.dvc/tmp/
+/tmp/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
