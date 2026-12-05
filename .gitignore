@@ -17,6 +17,7 @@ mlartifacts/
 .dvc/tmp/
 /tmp/
 mlruns.db
+state/
 
 # OS & Editor
 .DS_Store
