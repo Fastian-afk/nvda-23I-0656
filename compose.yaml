@@ -8,7 +8,7 @@ services:
     image: ghcr.io/fastian-afk/nvda-23i-0656:local
     environment:
       DATA_MODE: offline
-      DATASET_PATH: /data/nvda.csv
+      DATASET_PATH: /app/data/nvda.csv
       EVIDENCE_PATH: /evidence
       MLFLOW_TRACKING_URI: http://mlflow:5000
       PORT: 8000

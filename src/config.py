@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,3 +14,8 @@ class ProjectConfig:
     artifacts_dir: Path = root / "models" / "artifacts"
     evidence_dir: Path = root / "evidence"
     mlflow_uri: str = "file:" + str(root / "mlruns")
+
+
+def get_dataset_path() -> Path:
+    configured_path = os.getenv("DATASET_PATH")
+    return Path(configured_path) if configured_path else ProjectConfig().normalized_dataset

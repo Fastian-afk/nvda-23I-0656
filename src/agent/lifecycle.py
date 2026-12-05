@@ -1,3 +1,4 @@
+import logging
 import os
 import threading
 from pathlib import Path
@@ -9,10 +10,14 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 from src.agent.state_machine import ReplayStateMachine
 from src.agent.offline import run_offline
 from src.agent.replay import ReplayAgent
-from src.models.loader import load_model
+from src.config import get_dataset_path
+from src.models.loader import initialize_baseline_model, load_model
 from src.persistence.database import Database
 from src.persistence.jsonl import JsonlWriter
 from src.submission.client import ReplayClient
+
+
+logger = logging.getLogger(__name__)
 
 
 class Runtime:
@@ -65,15 +70,25 @@ class Runtime:
 
     def load_serving_model(self) -> bool:
         pointer = Path("models/model-pointer.txt")
-        candidate = pointer.read_text(encoding="utf-8").strip() if pointer.exists() else ""
-        path = Path(candidate) if candidate else Path("models/artifacts/nvda-v1.joblib")
+        baseline = Path("models/artifacts/nvda-v1.joblib")
+        path = baseline
         try:
+            candidate = pointer.read_text(encoding="utf-8").strip() if pointer.exists() else ""
+            if self.mode == "offline" and not baseline.is_file():
+                initialize_baseline_model(get_dataset_path(), baseline)
+            path = Path(candidate) if candidate else baseline
+            if not path.is_file():
+                path = baseline if baseline.is_file() else initialize_baseline_model(
+                    get_dataset_path(), baseline
+                )
+                if candidate:
+                    pointer.write_text(path.as_posix(), encoding="utf-8")
             load_model(path)
-            if candidate:
-                self.model_version = "nvda-v2"
-            return True
         except Exception:
+            logger.exception("Could not load serving model from %s", path)
             return False
+        self.model_version = "nvda-v2" if path != baseline else "nvda-v1"
+        return True
 
     def start(self) -> None:
         mode = self.mode

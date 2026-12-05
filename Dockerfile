@@ -10,11 +10,16 @@ FROM python:3.12-slim
 WORKDIR /app
 RUN groupadd --gid 10001 appgroup && useradd --uid 10001 --gid appgroup --create-home appuser
 COPY --from=builder /install /usr/local
-COPY --chown=appuser:appgroup all_stocks_5yr.csv data/nvda.csv dvc.yaml dvc.lock ./ 
+COPY --chown=appuser:appgroup data/nvda.csv ./data/nvda.csv
+COPY --chown=appuser:appgroup models/model-pointer.txt ./models/model-pointer.txt
+COPY --chown=appuser:appgroup models/artifacts/nvda-v1.joblib ./models/artifacts/nvda-v1.joblib
+COPY --chown=appuser:appgroup models/artifacts/nvda-v1-candidate.joblib ./models/artifacts/nvda-v1-candidate.joblib
 COPY --from=builder /app/src ./src
-COPY --chown=appuser:appgroup evidence ./evidence
-COPY --chown=appuser:appgroup models ./models
-RUN mkdir -p /app/state /app/evidence /app/models/artifacts && chown -R appuser:appgroup /app
+COPY --chown=appuser:appgroup evidence/ ./evidence/
+RUN mkdir -p /app/data /app/models/artifacts /app/state /app/evidence && \
+    chown -R appuser:appgroup /app/data /app/models /app/state /app/evidence
+ENV DATA_MODE=offline
+ENV DATASET_PATH=/app/data/nvda.csv
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

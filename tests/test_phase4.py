@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -14,13 +16,31 @@ def test_replay_configuration_normalizes_url_and_keeps_token_private(
 ):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("EVIDENCE_PATH", str(tmp_path / "evidence"))
+    monkeypatch.setenv("DATA_MODE", "offline")
+    monkeypatch.setenv(
+        "DATASET_PATH",
+        str(Path(__file__).resolve().parents[1] / "data" / "nvda.csv"),
+    )
     monkeypatch.setattr(Runtime, "_poll_loop", lambda self, agent, event: None)
+    active_model = Path("models/artifacts/nvda-v1-candidate.joblib")
+    active_model.parent.mkdir(parents=True)
+    active_model.write_bytes(
+        (Path(__file__).resolve().parents[1] / active_model).read_bytes()
+    )
+    Path("models/model-pointer.txt").write_text(active_model.as_posix(), encoding="utf-8")
     runtime = Runtime()
+    assert runtime.ready
+    assert runtime.model_version == "nvda-v2"
+    assert Path("models/artifacts/nvda-v1.joblib").is_file()
+    runtime.start()
+    assert runtime.ready
+    assert runtime.state.state == "READY"
     app = FastAPI()
     app.include_router(create_router(runtime))
     token = "test-token-that-must-not-leak"
 
     with TestClient(app) as client:
+        assert client.get("/ready").status_code == 200
         response = client.post(
             "/replay/configure",
             json={

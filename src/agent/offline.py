@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
+from src.config import get_dataset_path
 from src.data.validation import validate_canonical_dataframe
 from src.features.engineering import FEATURE_NAMES, generate_features
 from src.models.loader import load_model, model_sha256
@@ -11,7 +12,8 @@ from src.utils.hashing import sha256_file
 
 
 def run_offline(database, jsonl_writer, metrics) -> dict:
-    frame = pd.read_csv("data/nvda.csv")
+    data_path = get_dataset_path()
+    frame = pd.read_csv(data_path)
     validation = validate_canonical_dataframe(frame)
     if not validation.valid:
         metrics["validation_failures"].inc()
@@ -22,7 +24,7 @@ def run_offline(database, jsonl_writer, metrics) -> dict:
     incumbent = load_model(incumbent_path)
     last = featured.dropna(subset=FEATURE_NAMES).tail(1)
     probability = float(incumbent.predict_proba(last[FEATURE_NAMES])[0, 1])
-    data_hash = sha256_file(__import__("pathlib").Path("data/nvda.csv"))
+    data_hash = sha256_file(data_path)
     model_hash = model_sha256(incumbent_path)
     outcome = "PREDICTED"
 
@@ -76,7 +78,7 @@ def run_offline(database, jsonl_writer, metrics) -> dict:
         "reason_code": None,
     }
     database.persist_prediction("offline", "23I-0656", payload["event_id"],
-                                payload, sha256_file(__import__("pathlib").Path("data/nvda.csv")),
+                                payload, sha256_file(data_path),
                                 outcome)
     jsonl_writer.append("predictions.jsonl", {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

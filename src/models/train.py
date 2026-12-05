@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
-import mlflow
 import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
@@ -43,6 +42,8 @@ def build_pipeline() -> Pipeline:
 
 
 def train() -> dict:
+    import mlflow
+
     frame = pd.read_csv("data/nvda.csv")
     features, target = supervised_dataset(frame)
     segments = chronological_segments(len(features))

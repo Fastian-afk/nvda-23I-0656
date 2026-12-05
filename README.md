@@ -44,16 +44,18 @@ These are called out rather than hidden behind architecture diagrams:
 3. There is no JSONL rejection event with candidate/incumbent Brier scores.
    The equal-model rejection test checks that the two scores are equal; it is
    not a persisted rejection experiment report.
-4. `all_stocks_5yr.csv` is ignored by Git, while `dvc.yaml` and the Dockerfile
-   reference it. A fresh clone therefore does not have the raw input needed to
-   reproduce the ingest stage or satisfy the current Dockerfile copy step.
-5. The Dockerfile copies `data/nvda.csv` to the image work directory rather
-   than preserving `/app/data/nvda.csv`, which is the path used by the runtime.
-   Compose additionally sets `DATASET_PATH=/data/nvda.csv`, a path the Dockerfile
-   does not create. Its install list also omits MLflow, while the offline
-   candidate-training import chain imports `mlflow`. A successful local image
-   build does not prove that the container starts. Resolve and verify these
-   image issues before using the Compose or Render runbook.
+4. `all_stocks_5yr.csv` is ignored by Git, while the DVC ingest stage references
+   it. A fresh clone therefore cannot reproduce raw-data ingestion without
+   separately obtaining that source file. The Docker image no longer depends
+   on it.
+5. The Dockerfile now copies the tracked normalized dataset and both model
+   artifacts needed by offline startup, sets `DATASET_PATH` to `/app/data/nvda.csv`,
+   and creates the writable runtime directories for `appuser`. If the baseline
+   model is absent, startup trains a local baseline from the validated dataset.
+   MLflow is imported only by the explicit model-training command, not the
+   offline serving/retraining path. Docker Desktop is unavailable in this
+   environment, so an actual image build and container boot have not been
+   verified locally.
 6. Compose and Kubernetes mount `/evidence`, but `Runtime` remaps that exact
    environment path to a relative `evidence` directory. The declared volume
    may therefore not persist the JSONL output as intended. Verify/fix this
@@ -273,8 +275,11 @@ human-readable append-only record.
 #### Docker and Compose definitions
 
 The multi-stage Dockerfile uses Python 3.12 slim images, creates a non-root
-runtime user, exposes port 8000, and binds Uvicorn using
-`--port ${PORT:-8000}`. Compose defines:
+runtime user, copies the tracked normalized dataset and the pointer-selected
+serving model, and binds Uvicorn using `--port ${PORT:-8000}`. It creates
+`/app/data`, `/app/models`, `/app/state`, and `/app/evidence` with ownership
+assigned to `appuser:appgroup`. Offline startup bootstraps a baseline model from
+the validated dataset if the baseline artifact is missing. Compose defines:
 
 | Service | Exposed port | Persistence / health |
 | --- | --- | --- |
@@ -407,9 +412,9 @@ docker compose logs -f nvda-app
 
 The intended local endpoints are `http://localhost:8000/` and Grafana at
 `http://localhost:3000/`. `docker compose config` validates configuration
-syntax only; it does not prove containers start. Due to the Dockerfile input
-path/dependency issues described above, resolve those before treating this
-runbook as a verified startup procedure.
+syntax only; it does not prove containers start. Docker Desktop was unavailable
+in the verification environment, so the image build and container boot remain
+unverified locally.
 
 ### Instructor replay
 
