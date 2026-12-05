@@ -1,60 +1,103 @@
-<div align="center">
+# NVDA Market Intelligence
 
-# End-to-End MLOps Pipeline & Observability System
+An end-to-end MLOps project for predicting whether NVDA will close higher in
+the next trading session. The project includes a reproducible data/model
+pipeline, an offline FastAPI service, instructor replay integration, drift
+monitoring, evidence persistence, and Docker Compose observability services.
 
-**Course Project Lab Evaluation • National University of Computer & Emerging Sciences (FAST-NUCES)**  
-**Student:** Imaad Fazal &nbsp;|&nbsp; **Roll No:** `23I-0656` &nbsp;|&nbsp; **Section:** `A`
+**Student:** 23I-0656
+**Python:** 3.12
+**Primary local deployment:** Docker Compose
 
-[![CI/CD Pipeline](https://github.com/Fastian-afk/MLOPs-Project---23I-0656-B/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Fastian-afk/MLOPs-Project---23I-0656-B/actions)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![DVC](https://img.shields.io/badge/DVC-Data_Versioning-945DD6?style=flat-square&logo=dvc&logoColor=white)
-![MLflow](https://img.shields.io/badge/MLflow-Experiment_Tracking-0194E2?style=flat-square&logo=mlflow&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-Kind_Cluster-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-E6522C?style=flat-square&logo=prometheus&logoColor=white)
-![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800?style=flat-square&logo=grafana&logoColor=white)
-![Slack](https://img.shields.io/badge/Slack-Real--Time_Alerts-4A154B?style=flat-square&logo=slack&logoColor=white)
+## What it does
 
-</div>
+- Extracts and validates NVDA OHLCV data from the supplied five-year stock CSV.
+- Engineers causal features and evaluates probabilistic models chronologically.
+- Tracks data and model artifacts using DVC and MLflow.
+- Serves a local status dashboard and health, readiness, prediction, metrics,
+  and agent-status endpoints.
+- Runs offline without instructor credentials, or starts replay after an
+  instructor server is configured in the dashboard.
+- Persists operational state and evidence; exports Prometheus metrics for
+  Prometheus, Alertmanager, and Grafana.
+- Limits retraining to one attempt per continuous drift episode using SQLite
+  state, without changing the configured drift or quality thresholds.
 
----
+## Run locally
 
-> [!NOTE]
-> **Project Scope (`[LAB_UPDATE: Problem Title]`):** `[LAB_UPDATE: 2–3 sentence summary of the exact lab problem statement, dataset, target prediction task, and alert trigger condition.]`
+### Python
 
-## System Architecture
+In PowerShell, from the repository root:
 
-```mermaid
-flowchart LR
-    subgraph Data_ML["1. Data & Model Lifecycle"]
-        DVC[("DVC Pipeline<br/>Data & Artifacts")] --> TRAIN["Model Training<br/>& Evaluation"]
-        TRAIN --> MLFLOW["MLflow Server<br/>Params, Metrics & Registry"]
-    end
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
 
-    subgraph CICD_K8s["2. CI/CD & Kubernetes Deployment"]
-        GH["GitHub Actions<br/>Test, Build & Push"] --> IMG["Docker Image<br/>python:3.11-slim"]
-        IMG --> KIND["Kind K8s Cluster<br/>mlops-project"]
-        KIND --> API["FastAPI Service<br/>/predict & /metrics"]
-    end
+Open `http://localhost:8000`. The replay configuration modal opens
+automatically. Use offline mode for local verification; instructor replay
+credentials are optional and are kept in process memory only.
 
-    subgraph Observability["3. Monitoring & Alerting"]
-        API -->|5s Scrape| PROM["Prometheus<br/>Time-Series DB"]
-        PROM --> GRAF["Grafana<br/>Live Dashboards"]
-        PROM -->|Rule Firing| AM["Alertmanager"]
-        AM -->|Webhook| SLACK["Slack Channel<br/>Incident Alert"]
-    end
+### Docker Compose
 
-    MLFLOW -.->|Best Model Artifact| IMG
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose config
+docker compose up --build -d
+docker compose ps
+```
 
-    style DVC fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#1e1b4b
-    style TRAIN fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0c4a6e
-    style MLFLOW fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0c4a6e
-    style GH fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
-    style IMG fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
-    style KIND fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
-    style API fill:#ccfbf1,stroke:#0d9488,stroke-width:2px,color:#134e4a
-    style PROM fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12
-    style GRAF fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f
-    style AM fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
-    style SLACK fill:#fae8ff,stroke:#a21caf,stroke-width:2px,color:#4a044e
+The application is available at `http://localhost:8000`; Grafana is at
+`http://localhost:3000`. `.env` is ignored by Git. Never put credentials in
+`.env.example`, evidence, or source control. Configure real integrations only
+in a private local `.env` or the hosting provider's secret manager.
+
+The same application image accepts the hosting platform's `PORT` environment
+variable and defaults to port 8000. Compose explicitly binds local port 8000.
+
+## Instructor replay
+
+At `/`, enter the instructor API base URL, access token, session ID, polling
+interval, and bars limit. Base URLs ending in `/v1` are normalized. The
+configuration endpoint is `POST /replay/configure`; its response contains no
+token. The background agent polls `/v1/session` and `/v1/bars`, validates
+snapshots, checks drift, predicts, and submits events and predictions to the
+configured server.
+
+The token remains in memory for the lifetime of the process. It is not
+persisted to SQLite or evidence JSONL and is not included in status endpoints.
+After a process restart, configure replay again.
+
+## API
+
+| Route | Purpose |
+| --- | --- |
+| `GET /` | Dashboard and replay setup modal |
+| `GET /health` | Liveness |
+| `GET /ready` | Serving-model readiness |
+| `GET /prediction/latest` | Most recent persisted prediction |
+| `GET /metrics` | Prometheus metrics |
+| `GET /agent/status` | Runtime state without credentials |
+| `POST /replay/configure` | Validate and start/restart instructor replay |
+
+## Tests and CI
+
+Run the test suite with `.\.venv\Scripts\python.exe -m pytest -q`. GitHub
+Actions runs the tests and builds the container; pushes to the default branch
+publish the image to GitHub Container Registry when repository permissions
+allow it.
+
+## Verification status
+
+Automated tests cover the offline API, replay configuration/token
+non-disclosure, and persistent drift cooldown. Local
+replay has previously been verified against the project mock server. Live
+Slack delivery and a public cloud deployment are not claimed by this
+repository's evidence; confirm those in the target environment before
+submission.
+
+See [LAB_SPEC.md](./LAB_SPEC.md), [PLAN.md](./PLAN.md), and
+[DECISIONS.md](./DECISIONS.md) for the assignment requirements and engineering
+decisions.

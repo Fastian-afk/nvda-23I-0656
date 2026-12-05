@@ -4,6 +4,8 @@ import httpx
 class ReplayClient:
     def __init__(self, base_url: str, token: str, timeout: float = 5.0):
         self.base_url = base_url.rstrip("/")
+        if self.base_url.endswith("/v1"):
+            self.base_url = self.base_url[:-3].rstrip("/")
         self.token = token
         self.timeout = timeout
         self.headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}

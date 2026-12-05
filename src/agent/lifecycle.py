@@ -1,7 +1,7 @@
 import os
 import threading
-import time
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import joblib
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
@@ -26,6 +26,14 @@ class Runtime:
         self.model_version = "nvda-v1"
         self.ready = False
         self.thread: threading.Thread | None = None
+        self.agent: ReplayAgent | None = None
+        self.mode = os.getenv("DATA_MODE", "offline")
+        self.market_api_url = ""
+        self.session_id = ""
+        self.poll_seconds = int(os.getenv("POLL_SECONDS", "5"))
+        self.bars_limit = int(os.getenv("BARS_LIMIT", "750"))
+        self._agent_lock = threading.Lock()
+        self._stop_event = threading.Event()
         self.registry = CollectorRegistry()
         self.metrics = {
             "predictions": Counter(
@@ -68,7 +76,7 @@ class Runtime:
             return False
 
     def start(self) -> None:
-        mode = os.getenv("DATA_MODE", "offline")
+        mode = self.mode
         if mode == "offline":
             result = run_offline(self.database, self.jsonl, self.metrics)
             self.ready = result.get("status") != "INVALID_DATA"
@@ -82,22 +90,80 @@ class Runtime:
             if not base_url:
                 self.state.transition("DEGRADED", "MARKET_API_URL_MISSING")
                 return
-            client = ReplayClient(base_url, token)
-            agent = ReplayAgent(
+            self.configure_replay(
+                base_url, token, os.getenv("SESSION_ID", ""),
+                self.poll_seconds, self.bars_limit,
+            )
+
+    @staticmethod
+    def normalize_market_api_url(value: str) -> str:
+        parts = urlsplit(value.strip())
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.netloc
+            or parts.username is not None
+            or parts.password is not None
+            or parts.query
+            or parts.fragment
+        ):
+            raise ValueError("MARKET_API_URL must be an absolute HTTP(S) URL")
+        path = parts.path.rstrip("/")
+        if path.endswith("/v1"):
+            path = path[:-3].rstrip("/")
+        return urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
+
+    def configure_replay(self, market_api_url: str, market_api_token: str,
+                         session_id: str, poll_seconds: int = 5,
+                         bars_limit: int = 750) -> None:
+        normalized_url = self.normalize_market_api_url(market_api_url)
+        if not market_api_token.strip():
+            raise ValueError("MARKET_API_TOKEN is required")
+        if len(market_api_token) > 4096:
+            raise ValueError("MARKET_API_TOKEN exceeds 4096 characters")
+        if not session_id.strip():
+            raise ValueError("SESSION_ID is required")
+        if not 1 <= poll_seconds <= 300:
+            raise ValueError("POLL_SECONDS must be between 1 and 300")
+        if not 30 <= bars_limit <= 7500:
+            raise ValueError("BARS_LIMIT must be between 30 and 7500")
+
+        with self._agent_lock:
+            if self.agent is not None:
+                self.agent.running = False
+            self._stop_event.set()
+            if self.thread and self.thread.is_alive():
+                self.thread.join(timeout=20)
+                if self.thread.is_alive():
+                    raise RuntimeError("The previous replay poller did not stop")
+            self._stop_event = threading.Event()
+            self.mode = "replay"
+            self.market_api_url = normalized_url
+            self.session_id = session_id.strip()
+            self.poll_seconds = poll_seconds
+            self.bars_limit = bars_limit
+            client = ReplayClient(normalized_url, market_api_token)
+            self.agent = ReplayAgent(
                 client, self.database, self.jsonl, self.state, self.metrics,
                 Path(os.getenv("EVIDENCE_PATH", "evidence")),
+                session_id=self.session_id,
+                bars_limit=bars_limit,
             )
-            self.thread = threading.Thread(target=self._poll_loop,
-                                           args=(agent,), daemon=True)
+            self.thread = threading.Thread(
+                target=self._poll_loop,
+                args=(self.agent, self._stop_event),
+                daemon=True,
+                name="nvda-replay-agent",
+            )
+            self.state.transition("STARTING", "REPLAY_CONFIGURED")
             self.thread.start()
 
-    def _poll_loop(self, agent: ReplayAgent) -> None:
-        while agent.running:
+    def _poll_loop(self, agent: ReplayAgent, stop_event: threading.Event) -> None:
+        while agent.running and not stop_event.is_set():
             try:
                 session = agent.poll_once()
-                interval = session.get("poll_seconds", 5)
+                interval = session.get("poll_seconds", self.poll_seconds)
             except Exception as exc:
                 self.state.transition("DEGRADED", f"POLL_ERROR:{type(exc).__name__}")
                 self.database.set_runtime("last_poll_error", str(exc))
-                interval = 5
-            time.sleep(max(1, int(interval)))
+                interval = self.poll_seconds or 5
+            stop_event.wait(max(1, int(interval)))

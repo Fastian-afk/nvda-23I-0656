@@ -16,15 +16,32 @@ from src.drift.brier import matured_brier
 
 class ReplayAgent:
     def __init__(self, client, database, jsonl_writer, state, metrics,
-                 evidence_path):
+                 evidence_path, session_id: str | None = None,
+                 bars_limit: int = 750):
         self.client = client
         self.database = database
         self.jsonl_writer = jsonl_writer
         self.state = state
         self.metrics = metrics
         self.evidence_path = evidence_path
+        self.expected_session_id = session_id
+        self.bars_limit = bars_limit
         self.running = True
         self.brier_checks = 0
+
+    def should_retrain_for_drift(self, detected: bool) -> bool:
+        active = self.database.get_runtime("drift_episode_active") == "true"
+        attempted = self.database.get_runtime("drift_episode_retrain_attempted") == "true"
+        if detected:
+            if not active:
+                self.database.set_runtime("drift_episode_active", "true")
+                self.database.set_runtime("drift_episode_retrain_attempted", "false")
+                attempted = False
+            return not attempted
+        if active:
+            self.database.set_runtime("drift_episode_active", "false")
+            self.database.set_runtime("drift_episode_retrain_attempted", "false")
+        return False
 
     def log_event(self, session_id: str, event_id: str, action: str,
                   outcome: str, details: dict) -> dict:
@@ -107,7 +124,11 @@ class ReplayAgent:
             return session
 
         start = time.monotonic()
-        bars_response = self.client.get_bars(limit=750)
+        if self.expected_session_id and session_id != self.expected_session_id:
+            self.state.transition("DEGRADED", "SESSION_ID_MISMATCH")
+            return session
+
+        bars_response = self.client.get_bars(limit=self.bars_limit)
         bars = bars_response.get("bars") if isinstance(bars_response, dict) else bars_response
         if bars is None:
             bars = []
@@ -140,6 +161,7 @@ class ReplayAgent:
             return session
 
         drift_detected = False
+        drift_evaluated = False
         if not validation_errors:
             featured = generate_features(canonical)
             reference = pd.read_csv("data/nvda.csv")
@@ -148,7 +170,9 @@ class ReplayAgent:
             if len(current_features) >= 30:
                 individual = feature_psi(reference_features, current_features, FEATURE_NAMES)
                 drift_detected = max(individual.values()) >= 0.20
+                drift_evaluated = True
                 self.metrics["drift"].set(1 if drift_detected else 0)
+                self.state.drift_detected = drift_detected
         else:
             for _ in validation_errors:
                 self.metrics["validation_failures"].inc()
@@ -222,7 +246,8 @@ class ReplayAgent:
         self.metrics["predictions"].labels(status=status).inc()
         self.metrics["latency"].observe(time.monotonic() - start)
 
-        if drift_detected:
+        if drift_evaluated and self.should_retrain_for_drift(drift_detected):
+            self.database.set_runtime("drift_episode_retrain_attempted", "true")
             self.log_event(session_id, event_id, "RETRAIN_REQUESTED", "STARTED",
                            {"reason": "ACTIONABLE_FEATURE_DRIFT"})
             try:

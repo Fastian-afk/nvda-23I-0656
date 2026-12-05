@@ -1,0 +1,10 @@
+{
+  "project": "NVDA Market Intelligence",
+  "roll_no": "23I-0656",
+  "target": "Predict whether NVDA closes higher in the next trading session",
+  "local_entrypoint": "http://localhost:8000/",
+  "container_port": 8000,
+  "deployment_status": "not_verified",
+  "slack_delivery_status": "not_configured",
+  "notes": "No public deployment URL or live Slack delivery is claimed."
+}
